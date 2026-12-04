@@ -531,7 +531,7 @@ body.started .sound-btn{opacity:1;visibility:visible;transform:none}
     ],
     sign: "—— 想陪你很久的人",
     timerLabel: "我们已经相识了",
-    bgm: "assets/audio/nocturne-loop.mp3"
+    bgm: "assets/audio/nocturne-30s.mp3"
   };
 
   /* ============ helpers ============ */
@@ -851,6 +851,30 @@ body.started .sound-btn{opacity:1;visibility:visible;transform:none}
   let soundFade = 0;
   let soundPauseTimer = 0;
   let resumeOnVisible = false;
+  let audioBlobUrl = "";
+
+  if (window.fetch) {
+    fetch(CONFIG.bgm, { cache: "force-cache" })
+      .then(response => response.ok ? response.blob() : Promise.reject(new Error("bgm")))
+      .then(blob => {
+        if (!blob || !blob.size) return;
+        audioBlobUrl = URL.createObjectURL(blob);
+        if (!soundStarted) {
+          audio.src = audioBlobUrl;
+          audio.load();
+          return;
+        }
+        const time = audio.currentTime;
+        const wasPlaying = !audio.paused;
+        audio.src = audioBlobUrl;
+        audio.load();
+        audio.addEventListener("canplay", () => {
+          try { audio.currentTime = time; } catch (e) {}
+          if (soundOn && wasPlaying) playSound(false);
+        }, { once: true });
+      })
+      .catch(() => {});
+  }
 
   function syncSoundBtn() {
     soundBtn.classList.toggle("is-on", soundOn);
